@@ -1,0 +1,5 @@
+ios/*.xcodeproj
+ios/build
+ios/sim
+ios/out
+ios/shots

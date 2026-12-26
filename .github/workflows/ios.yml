@@ -1,0 +1,44 @@
+name: iPhone uygulaması
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proje
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+          xcodebuild -version
+      - name: iPhone için derle
+        run: |
+          cd ios
+          xcodebuild -project Tini.xcodeproj -scheme Tini -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | grep -E 'error|warning: unre|BUILD' || true
+          test -d build/Build/Products/Release-iphoneos/Tini.app
+          mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/Tini.app out/Payload/
+          ls out/Payload/Tini.app out/Payload/Tini.app/PlugIns
+          cd out && zip -qry Tini.ipa Payload && rm -r Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Tini, path: ios/out/Tini.ipa }
+      - name: Simülatörde dene
+        run: |
+          cd ios
+          xcodebuild -project Tini.xcodeproj -scheme Tini -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | grep -E 'error|BUILD' || true
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if 'Pro' in x['name'] and 'iPhone' in x['name']][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID sim/Build/Products/Debug-iphonesimulator/Tini.app
+          mkdir -p shots
+          xcrun simctl launch $ID com.kemalblc3.tini -demo
+          sleep 14; xcrun simctl io $ID screenshot shots/app.png
+          xcrun simctl launch $ID com.apple.Preferences; sleep 9; xcrun simctl io $ID screenshot shots/island.png
+          C=$(xcrun simctl get_app_container $ID com.kemalblc3.tini data)/Documents
+          sleep 8; cp $C/* shots/ || true; cat shots/*.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: ios/shots }
