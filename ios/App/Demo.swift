@@ -20,6 +20,11 @@ enum Demo {
             var log = "boyut=\(size) kapak=\(s.art?.count ?? 0) satir=\(parsed.map { "\(Int($0.t)):\($0.words)" })\n"
             save(CarView(s: s).frame(width: 172, height: 76).background(s.tint), "car")
             save(LockView(s: s).frame(width: 370).background(s.tint), "lock")
+            // Telefon kilitliyken iOS'un uyguladığı gizleme: control gizlenmeli, diğerleri okunmalı
+            let hide: RedactionReasons = [.placeholder, .privacy]
+            save(HStack { Cover(data: s.art, size: 46); Text(s.main).foregroundStyle(.white) }.padding().background(s.tint).redacted(reason: hide), "gizli_control")
+            save(CarView(s: s).frame(width: 172, height: 76).background(s.tint).redacted(reason: hide), "gizli_car")
+            save(LockView(s: s).frame(width: 370).background(s.tint).redacted(reason: hide), "gizli_lock")
             await Engine.shared.publish(s)
             for (i, line) in ["Camda yağmurun izleri", "Radyoda eski bir şarkı"].enumerated() {
                 try? await Task.sleep(for: .seconds(2)); s.line = line; s.next = i == 0 ? "Radyoda eski bir şarkı" : "Yol uzun, gece sakin"; await Engine.shared.publish(s)

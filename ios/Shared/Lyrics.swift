@@ -58,6 +58,7 @@ struct CarView: View {
         .opacity(s.playing ? 1 : 0.6)
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .unredacted()
     }
 }
 
@@ -88,5 +89,6 @@ struct LockView: View {
         }
         .foregroundStyle(.white)
         .padding(16)
+        .unredacted()
     }
 }

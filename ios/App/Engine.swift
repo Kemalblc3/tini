@@ -162,7 +162,7 @@ final class Engine {
         if let s = shown, s.key == trackKey, s.index == index, s.playing == state.playing, abs(s.start.timeIntervalSince(start)) < 1.5 { return }
         shown = (trackKey, index, state.playing, start)
         state.start = start; state.end = start.addingTimeInterval(max(1, duration / 1000))
-        state.line = index >= 0 ? String((lines[index].words.isEmpty ? "♪" : lines[index].words).prefix(140)) : ""
+        state.line = index >= 0 ? String(lines[index].words.prefix(140)) : ""
         state.next = index + 1 < lines.count && !lines.isEmpty ? String(lines[index + 1].words.prefix(100)) : ""
         await publish(state)
     }
