@@ -29,7 +29,7 @@ enum Demo {
             // arka planda da güncelleniyor mu
             var bg = ""
             for i in 0..<20 {
-                try? await Task.sleep(for: .seconds(2)); s.line = "Arka plan satırı \(i)"; await Engine.shared.publish(s); try? await Task.sleep(for: .milliseconds(400))
+                try? await Task.sleep(for: .seconds(2)); s.line = "\(i). satır"; await Engine.shared.publish(s); try? await Task.sleep(for: .milliseconds(400))
                 bg += "durum=\(UIApplication.shared.applicationState.rawValue) \(i) \(Activity<TiniAttributes>.activities.first?.content.state.line ?? "-")\n"
                 try? bg.write(to: URL.documentsDirectory.appending(path: "bg.txt"), atomically: true, encoding: .utf8)
             }

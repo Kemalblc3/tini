@@ -65,5 +65,15 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak web] in if web?.url == nil { web?.load(URLRequest(url: WebScreen.home)) } }
     }
 
+    func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
+        guard Demo.on else { return }
+        // Derleme testi: sayfa gerçekten çiziliyor mu
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+            web.evaluateJavaScript("JSON.stringify([location.href,document.title,!document.getElementById('setup').hidden,!!(window.webkit&&webkit.messageHandlers.tini),(()=>{const g=document.createElement('canvas').getContext('webgl2');return g?g.getParameter(g.VERSION):'yok'})(),document.getElementById('msg').textContent])") { value, error in
+                try? "\(value ?? "-") \(error?.localizedDescription ?? "")\n".write(to: URL.documentsDirectory.appending(path: "web.txt"), atomically: true, encoding: .utf8)
+            }
+        }
+    }
+
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) { web.reload() }
 }
