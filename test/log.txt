@@ -1,0 +1,2 @@
+boyut=1045 kapak=593 satir=["1500:bir", "3000:iki", "9000:iki"]
+etkinlik=["active Camda yağmurun izleri"]

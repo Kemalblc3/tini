@@ -1,0 +1,1 @@
+["https://kemalblc3.github.io/tini/","Tını",true,true,"WebGL 2.0",""] 
