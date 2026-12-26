@@ -1,4 +1,5 @@
 import ActivityKit
+import AVFoundation
 import Foundation
 import UIKit
 
@@ -29,6 +30,22 @@ final class Engine {
     private var activity: Activity<TiniAttributes>?
     private let silence = Silence()
 
+    /// Kart kullanıcı tarafından kapatılabilir
+    var enabled: Bool { !UserDefaults.standard.bool(forKey: "cardOff") }
+    func setEnabled(_ on: Bool) async {
+        UserDefaults.standard.set(!on, forKey: "cardOff")
+        if on { foreground() } else { loop?.cancel(); loop = nil; shown = nil; silence.stop(); await endActivity() }
+    }
+
+    /// Ayarlardaki CarPlay satırı için: neyin eksik olduğunu söyler
+    var status: [String: Any] {
+        let plugins = Bundle.main.builtInPlugInsURL.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? []
+        return ["ios": UIDevice.current.systemVersion, "widget": plugins.contains { $0.hasSuffix(".appex") }, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled,
+                "enabled": enabled, "login": Auth.shared.ready, "playing": state.playing && !trackKey.isEmpty,
+                "live": Activity<TiniAttributes>.activities.contains { $0.activityState == .active || $0.activityState == .stale },
+                "car": AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio }]
+    }
+
     func setOffset(id: String, ms: Double) {
         var all = UserDefaults.standard.dictionary(forKey: "offsets") as? [String: Double] ?? [:]
         all[id] = ms == 0 ? nil : ms
@@ -39,7 +56,9 @@ final class Engine {
     /// Uygulama öne gelince çağrılır. Canlı Etkinlik yalnızca bu sırada başlatılabilir.
     func foreground() {
         UIApplication.shared.isIdleTimerDisabled = true
-        guard Auth.shared.ready, !Demo.on else { return }
+        if Demo.on { return }
+        if activity == nil { Task { for old in Activity<TiniAttributes>.activities where old.id != self.activity?.id { await old.end(nil, dismissalPolicy: .immediate) } } }
+        guard Auth.shared.ready, enabled else { return }
         nextPoll = .distantPast; shown = nil
         if loop == nil { loop = Task { [weak self] in while !Task.isCancelled { await self?.step(); try? await Task.sleep(for: .milliseconds(160)) } } }
     }
@@ -51,8 +70,8 @@ final class Engine {
     private func step() async {
         if Date() >= nextPoll, !polling { polling = true; Task { let wait = await self.poll(); self.nextPoll = Date().addingTimeInterval(wait); self.polling = false } }
         if state.playing, !trackKey.isEmpty { pausedSince = nil } else if pausedSince == nil { pausedSince = .now }
-        // 20 dakika duraklarsa pili yorma: sessiz sesi kapat, etkinliği bitir
-        if let since = pausedSince, Date().timeIntervalSince(since) > 1200 { if silence.on { silence.stop(); await endActivity() } } else { silence.keep() }
+        // 10 dakika duraklarsa pili yorma: sessiz sesi kapat, etkinliği bitir
+        if let since = pausedSince, Date().timeIntervalSince(since) > 600 { if silence.on { silence.stop(); await endActivity() } } else { silence.keep() }
         await show()
     }
 

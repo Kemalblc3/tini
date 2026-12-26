@@ -46,6 +46,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "offset":
             if let id = body["id"] as? String { Engine.shared.setOffset(id: id, ms: body["ms"] as? Double ?? 0) }
             return (true, nil)
+        case "status":
+            return (Engine.shared.status, nil)
+        case "card":
+            await Engine.shared.setEnabled(body["on"] as? Bool ?? true)
+            return (Engine.shared.status, nil)
         case "logout":
             Auth.shared.clear()
             await Engine.shared.stop()

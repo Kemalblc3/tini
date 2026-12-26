@@ -33,6 +33,11 @@ enum Demo {
                 bg += "durum=\(UIApplication.shared.applicationState.rawValue) \(i) \(Activity<TiniAttributes>.activities.first?.content.state.line ?? "-")\n"
                 try? bg.write(to: URL.documentsDirectory.appending(path: "bg.txt"), atomically: true, encoding: .utf8)
             }
+            let before = Activity<TiniAttributes>.activities.count
+            bg += "durum bilgisi=\(Engine.shared.status)\n"
+            AppDelegate.endAll(); try? await Task.sleep(for: .seconds(1))
+            bg += "kapanis: \(before) -> \(Activity<TiniAttributes>.activities.filter { $0.activityState == .active }.count)\n"
+            try? bg.write(to: URL.documentsDirectory.appending(path: "bg.txt"), atomically: true, encoding: .utf8)
         }
         Task { let quiet = Silence(); while true { quiet.keep(); try? await Task.sleep(for: .seconds(1)) } }
     }
