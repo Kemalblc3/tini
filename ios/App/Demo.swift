@@ -27,7 +27,12 @@ enum Demo {
             log += "etkinlik=\(Activity<TiniAttributes>.activities.map { "\($0.activityState) \($0.content.state.line)" })\n"
             try? log.write(to: URL.documentsDirectory.appending(path: "log.txt"), atomically: true, encoding: .utf8)
             // arka planda da güncelleniyor mu
-            for i in 0..<20 { try? await Task.sleep(for: .seconds(2)); s.line = "Arka plan satırı \(i)"; await Engine.shared.publish(s); try? "\(UIApplication.shared.applicationState.rawValue) \(i) \(Activity<TiniAttributes>.activities.first?.content.state.line ?? "-")\n".write(to: URL.documentsDirectory.appending(path: "bg.txt"), atomically: true, encoding: .utf8) }
+            var bg = ""
+            for i in 0..<20 {
+                try? await Task.sleep(for: .seconds(2)); s.line = "Arka plan satırı \(i)"; await Engine.shared.publish(s); try? await Task.sleep(for: .milliseconds(400))
+                bg += "durum=\(UIApplication.shared.applicationState.rawValue) \(i) \(Activity<TiniAttributes>.activities.first?.content.state.line ?? "-")\n"
+                try? bg.write(to: URL.documentsDirectory.appending(path: "bg.txt"), atomically: true, encoding: .utf8)
+            }
         }
         Task { let quiet = Silence(); while true { quiet.keep(); try? await Task.sleep(for: .seconds(1)) } }
     }
